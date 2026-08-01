@@ -1,0 +1,67 @@
+# Despliegue de la demo: myredis + demo-api, endurecido.
+# Requiere Docker Compose v2.17+ (por dockerfile_inline).
+#
+# Uso:
+#   MYREDIS_SRC=../myredis-python/server docker compose up --build
+#
+# El puerto TCP de myredis (6380) NO se publica: solo la API habla con él por la
+# red interna del compose. Fuera solo sale la API (8099), que expones por tu
+# Cloudflare Tunnel como redis-demo.monters.org.
+
+services:
+  myredis:
+    build:
+      context: ${MYREDIS_SRC:?define MYREDIS_SRC = ruta al dir server/ de myredis}
+      dockerfile_inline: |
+        FROM python:3.12-slim
+        WORKDIR /app
+        COPY . /app
+        RUN useradd -m app && chown -R app /app
+        USER app
+        ENV MYREDIS_HOST=0.0.0.0 MYREDIS_PORT=6380 PYTHONUNBUFFERED=1
+        CMD ["python", "-m", "myredis"]
+    # sin `ports:` -> no accesible desde fuera, solo desde la red del compose
+    expose:
+      - "6380"
+    restart: unless-stopped
+    read_only: true          # sistema de ficheros de solo lectura
+    cap_drop: [ALL]          # sin capacidades del kernel
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m          # límite de memoria (anti-abuso)
+    pids_limit: 64
+    networks: [demo]
+
+  api:
+    build:
+      context: ./api
+      dockerfile_inline: |
+        FROM python:3.12-slim
+        WORKDIR /app
+        COPY demo_api.py /app/
+        RUN useradd -m app && chown -R app /app
+        USER app
+        ENV PYTHONUNBUFFERED=1
+        CMD ["python", "demo_api.py"]
+    environment:
+      MYREDIS_HOST: myredis
+      MYREDIS_PORT: "6380"
+      API_HOST: 0.0.0.0
+      API_PORT: "8099"
+      # En producción, restringe el origen a tu web:
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-https://monters.org}
+    ports:
+      - "127.0.0.1:8099:8099"   # solo local; el tunnel de Cloudflare lo publica
+    depends_on: [myredis]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 64
+    networks: [demo]
+
+networks:
+  demo:
+    driver: bridge

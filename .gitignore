@@ -1,0 +1,65 @@
+# Myredis Demo — ignored paths
+#
+# Shipped as `gitignore` (no dot) so that the template itself is never applied to the meta-repository
+# by accident; new-project.mjs writes it as `.gitignore` inside the generated project.
+#
+# Rule of thumb: ignore what a command can regenerate, and never ignore documentation. `docs/` is
+# the source of truth and is always committed, including generated indexes — the mirror copies from
+# git, so an ignored document does not exist as far as the vault is concerned.
+
+# --- environment ------------------------------------------------------------
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+.direnv/
+
+# --- dependencies -----------------------------------------------------------
+node_modules/
+vendor/
+target/
+.cache/
+
+# --- build output -----------------------------------------------------------
+dist/
+build/
+out/
+bin/
+*.egg-info/
+
+# --- test and coverage ------------------------------------------------------
+.coverage
+coverage/
+htmlcov/
+.pytest_cache/
+.tox/
+*.cover
+
+# --- language caches --------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.class
+*.o
+*.so
+.mypy_cache/
+.ruff_cache/
+tsconfig.tsbuildinfo
+
+# --- editors and operating system -------------------------------------------
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# --- agent harness ----------------------------------------------------------
+# Pinned agents, the hash manifest and settings.json ARE committed: they are what makes a run
+# reproducible. Only the local, per-machine overrides are ignored.
+.claude/settings.local.json
+.claude/local/
+
+# --- generated multimedia ----------------------------------------------------
+# Rendered diagrams are committed (the mirror needs them); their intermediate files are not.
+docs/multimedia/**/*.tmp
